@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weather</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 32rem; margin: 3rem auto; padding: 0 1rem; }
+    input, select, button { font: inherit; padding: .5rem; margin: .25rem 0; width: 100%; box-sizing: border-box; }
+    button { background: #0d6efd; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
+    #out { margin-top: 1rem; padding: .75rem; border-radius: 4px; display: none; white-space: pre-wrap; }
+    .ok { background: #d1e7dd; } .err { background: #f8d7da; }
+  </style>
+</head>
+<body>
+  <h1>Weather</h1>
+  <form id="f">
+    <select id="type">
+      <option value="Regular">Regular (city)</option>
+      <option value="METAR">METAR (ICAO code)</option>
+      <option value="TAF">TAF (ICAO code)</option>
+    </select>
+    <input id="query" placeholder="City or ICAO code" required>
+    <button type="submit">Get weather</button>
+  </form>
+  <div id="out"></div>
+
+  <script>
+    const out = document.getElementById("out");
+    const show = (text, ok) => {
+      out.textContent = text;
+      out.className = ok ? "ok" : "err";
+      out.style.display = "block";
+    };
+
+    document.getElementById("f").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const cfg = await (await fetch("/amplify_outputs.json")).json();
+        const res = await fetch(cfg.custom.wxFunctionUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            wxType: document.getElementById("type").value,
+            query: document.getElementById("query").value,
+          }),
+        });
+        const data = await res.json();
+        res.ok ? show(data.weather, true) : show(data.error || "Error, please try again", false);
+      } catch {
+        show("Error, please try again", false);
+      }
+    });
+  </script>
+</body>
+</html>
